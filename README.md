@@ -1,36 +1,135 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ERP Bancario Integral Cloud — Prototipo (parte 2)
 
-## Getting Started
+Prototipo funcional del **ERP Bancario Integral Cloud** del taller final de *Diseño de Software I (IST 7121)*,
+Universidad del Norte. Implementa en código la arquitectura **Clean de 4 capas** diseñada en la parte 1 con
+Enterprise Architect: captación, colocación y gestión financiera sobre un **Core Banking transaccional** en el que
+cada operación queda **registrada, validada, contabilizada y auditada**.
 
-First, run the development server:
+- **Aplicación desplegada:** _(pegar aquí la URL de producción de Vercel)_
+- **Equipo:** Daniel Bohorquez, José Barreno y Maria Barros. **Profesor:** Wilson Nieto Bernal.
+- **Documentación del proyecto:** carpeta [`docs/`](docs/00_LEEME_PRIMERO.md) (contexto, arquitectura, casos de uso, SQL y diagramas).
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Stack
+
+| Pieza | Tecnología | Equivalente en la arquitectura objetivo |
+|---|---|---|
+| Canales (web y móvil) | Next.js 16 (App Router) + React 19 + Tailwind CSS 4, desplegado en **Vercel** | Web corporativa, portal empresarial, app móvil y de oficinas |
+| Core Banking y RDBMS | **Supabase PostgreSQL**: funciones RPC PL/pgSQL en una transacción ACID | PostgreSQL / Aurora + microservicios |
+| IAM | **Supabase Auth** (JWT) + roles en `perfiles` + **Row Level Security** | IAM, OAuth2 / JWT, Zero Trust |
+| Event Streaming | Tabla `eventos` (patrón outbox) + **Supabase Realtime** | Kafka |
+| BI | Vistas SQL de agregados + gráficas con Recharts | Data Lake / Warehouse y dashboards |
+| Pruebas | Vitest (dominio y arquitectura) + PGlite (backend SQL) | — |
+
+## Arquitectura Clean: carpetas ↔ capas
+
+Numeración del equipo: **1 Entidades · 2 Adaptadores · 3 Casos de uso · 4 Infraestructura**.
+Regla de dependencia: **Infraestructura → Adaptadores → Casos de uso → Entidades** (el código solo depende hacia el centro).
+
+```
+src/
+├── domain/              CAPA 1 · ENTIDADES (TypeScript puro, sin imports de frameworks)
+│   ├── entities/        Cliente, Cuenta, CDT, Crédito, Cuota, Transacción, Asiento, Alerta, Perfil…
+│   └── rules/           calcularCuotaFrances, generarTablaAmortizacion, scoreCredito, validarMonto,
+│                        esOperacionAML, calcularInteresCdt, verificarPartidaDoble, autorización por rol
+├── application/         CAPA 3 · CASOS DE USO (solo importa domain)
+│   ├── ports/           puertos de salida: ClienteRepository, CuentaRepository, CreditoRepository, SesionPort…
+│   └── use-cases/       uc001GestionarClientes.ts … uc020AdministrarCanales.ts (puertos de entrada)
+├── adapters/            CAPA 2 · ADAPTADORES
+│   ├── in/acciones/     controladores: Server Actions que invocan los casos de uso
+│   ├── in/http/         controlador HTTP (exportación CSV)
+│   ├── out/supabase/    repositorios que implementan los puertos con supabase.rpc(...) y consultas
+│   └── presenters/      formato COP, fechas, etiquetas y CSV
+├── modules/             UI por los 9 dominios: captacion, colocacion, clientes, operaciones, bi, gobierno
+├── infrastructure/      CAPA 4 · INFRAESTRUCTURA: clientes Supabase (servidor y navegador), proxy de sesión,
+│                        configuración y composition root (contenedor.ts)
+├── app/                 rutas de Next.js (framework): (erp)/dashboard, clientes, cuentas, cdt, operaciones,
+│                        creditos, cartera, contabilidad, riesgos, bi, auditoria, eventos, informes,
+│                        usuarios, canales, infraestructura, arquitectura · login
+└── proxy.ts             protege las rutas (en Next.js 16 el antiguo "middleware" se llama proxy)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+La regla de dependencia se verifica automáticamente de dos formas:
+- `src/arquitectura.test.ts` revisa los imports de `domain` y `application` en cada `npm test`.
+- `eslint.config.mjs` prohíbe que `domain` y `application` importen frameworks u otras capas.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+La página **`/arquitectura`** de la app muestra las 4 capas con los colores TOGAF, este mapa, la tabla
+arquitectura ↔ prototipo y los 15 diagramas de la parte 1.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Casos de uso implementados
 
-## Learn More
+| UC | Pantalla | Rol(es) |
+|---|---|---|
+| UC-001 Registrar y administrar clientes (KYC) | `/clientes` | asesor, gerente, admin_ti |
+| UC-002 / UC-003 Abrir cuenta de ahorro / corriente | `/cuentas`, `/clientes/[id]` | cliente, asesor, gerente |
+| UC-004 Constituir CDT | `/cdt` | cliente, asesor, cajero, gerente |
+| UC-005 Saldos y movimientos (paginados) | `/cuentas`, `/cuentas/[id]` | todos (el cliente solo ve lo suyo) |
+| UC-006 Solicitar crédito (simulador de cuota francesa) | `/creditos` | cliente, asesor, gerente |
+| UC-007 Evaluar crédito (score ≥ 600; > 200 M solo gerente) | `/creditos/[id]` | analista_credito, gerente |
+| UC-008 / UC-009 Desembolsar y amortización | `/creditos/[id]` | cajero, gerente |
+| UC-010 Depósitos, retiros, transferencias y pago de cuotas (flujo de 4 pasos) | `/operaciones`, `/creditos/[id]` | cliente, cajero, gerente |
+| UC-011 Cartera y cobranza | `/cartera` | analista_credito, cajero, gerente |
+| UC-012 Contabilidad (partida doble) | `/contabilidad` | director_financiero, auditor, gerente, admin_ti |
+| UC-013 Alertas AML y fraude | `/riesgos` | oficial_riesgos, gerente (auditor y seguridad: lectura) |
+| UC-014 Informes regulatorios (CSV) | `/informes` | director_financiero, auditor, gerente |
+| UC-015 Identidades y accesos | `/login`, `/usuarios` | admin_ti, oficial_seguridad |
+| UC-016 / UC-017 Infraestructura y respaldo (simulado + CSV) | `/infraestructura` | público; exportación: admin_ti |
+| UC-018 Tablero BI | `/bi` | director_financiero, gerente, admin_ti, auditor |
+| UC-019 Auditoría y eventos en vivo (Realtime) | `/auditoria`, `/eventos` | auditor y personal del banco |
+| UC-020 Canales digitales | `/canales` | admin_ti |
 
-To learn more about Next.js, take a look at the following resources:
+## Usuarios de demostración
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Se crean en Supabase → Authentication → Users (con «Auto Confirm User»). Las contraseñas de prueba **no** están en
+el repositorio; se entregan aparte si el profesor las pide.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`cliente@demo.test` · `asesor@demo.test` · `cajero@demo.test` · `analista@demo.test` · `gerente@demo.test` ·
+`director@demo.test` · `riesgos@demo.test` · `seguridad@demo.test` · `auditor@demo.test` · `admin@demo.test`
 
-## Deploy on Vercel
+## Cómo ejecutarlo en local
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Requisitos: Node.js 20 o superior y un proyecto de Supabase.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. En el SQL Editor de Supabase ejecuta, **en orden**: `docs/sql/01_esquema.sql`, `02_funciones.sql`,
+   `03_seguridad_rls.sql`, `04_datos_demo.sql` y **`05_correcciones.sql`**.
+2. Crea los 10 usuarios demo y ejecuta las líneas `update perfiles …` comentadas al final de `04_datos_demo.sql`.
+3. Copia `.env.example` a `.env.local` y pega la **Project URL** y la **anon / publishable key**
+   (Project Settings → API). **Nunca** uses la `service_role` key.
+4. Instala y arranca:
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+## Pruebas
+
+```bash
+npm test             # Vitest: reglas de dominio (cuota francesa, score, AML, CDT, partida doble) y regla de dependencia
+npm run test:sql     # ejecuta los 5 scripts SQL en PostgreSQL embebido (PGlite) y prueba 51 escenarios por rol
+npm run lint         # ESLint, incluida la regla de dependencia entre capas
+npm run build        # compilación de producción
+```
+
+`npm run test:sql` simula Supabase (`auth.users`, `auth.uid()`, roles `anon` y `authenticated`) y recorre la demo
+completa: KYC, apertura de cuentas, depósito, retiro sin saldo, alertas AML y de fraude, crédito de punta a punta,
+CDT, transferencia, canal inactivo, partida doble, RLS por rol y acceso anónimo.
+
+## Correcciones al SQL (`docs/sql/05_correcciones.sql`)
+
+Al probar los scripts se encontraron y corrigieron tres puntos (sin cambiar la lógica del resto):
+
+1. **Seguridad:** `abrir_cuenta` y `solicitar_credito` permitían que un usuario recién registrado (rol cliente sin
+   cliente vinculado) operara a nombre de otro cliente, porque `p_cliente <> mi_cliente_id()` da `NULL`. Se usa
+   `IS DISTINCT FROM`.
+2. **Transferencias a terceros:** el cliente no puede leer cuentas ajenas (RLS), así que no podía obtener el id de la
+   cuenta destino. La nueva función `buscar_cuenta_destino(numero)` lo resuelve sin exponer saldos.
+3. **UC-001 «editar clientes»:** se agrega `actualizar_cliente`.
+
+## Despliegue
+
+Guía paso a paso en [`docs/08_DESPLIEGUE_VERCEL_SUPABASE.md`](docs/08_DESPLIEGUE_VERCEL_SUPABASE.md). En Vercel se
+configuran `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_ANON_KEY` (Production y Preview), y en Supabase →
+Authentication → URL Configuration se pone la URL de Vercel. Se recomienda desactivar el registro público de usuarios
+en Supabase (Authentication → Sign In / Providers) porque los usuarios los crea el administrador.
+
+Rama de entrega: `prototipo-final`.
