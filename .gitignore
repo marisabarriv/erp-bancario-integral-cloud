@@ -43,3 +43,6 @@ next-env.d.ts
 
 # entorno local de Claude Code
 .claude/
+
+# Credenciales de prueba (se envían en el mensaje de entrega, no en el repo)
+CREDENCIALES_DEMO.txt

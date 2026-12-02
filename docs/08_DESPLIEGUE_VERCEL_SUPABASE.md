@@ -26,6 +26,9 @@ GitHub), y **Node.js 20 o superior** y **Git** instalados en el computador.
 
 ## Paso 3 — Usuarios de demostración (roles)
 
+> **Atajo:** `sql/06_usuarios_demo.sql` hace los puntos 1 a 3 de una vez. Reemplaza solo la contraseña de la
+> línea 15 (no la de la línea 19, que es el control) y pulsa **Run**.
+
 1. Ve a **Authentication**, luego **Users** y **Add user → Create new user**.
 2. Crea estos 10 correos con **Auto Confirm User** activado y una contraseña de prueba **solo para el prototipo**:
    - `cliente@demo.test`
