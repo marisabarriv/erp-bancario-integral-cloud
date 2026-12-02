@@ -15,6 +15,14 @@ import {
   SupabaseRiesgoRepository,
 } from "@/adapters/out/supabase/gestion";
 import { SupabaseSesionAdapter } from "@/adapters/out/supabase/sesion";
+import {
+  SupabaseConciliacionRepository,
+  SupabaseExpedienteRepository,
+  SupabaseModelosRepository,
+  SupabasePresupuestoRepository,
+  SupabaseRiesgoOperacionalRepository,
+  SupabaseTesoreriaRepository,
+} from "@/adapters/out/supabase/subdominios";
 import * as UC from "@/application/use-cases";
 import { crearClienteServidor } from "./supabase/server";
 
@@ -32,6 +40,12 @@ export const obtenerContenedor = cache(async () => {
   const analitica = new SupabaseAnaliticaRepository(db);
   const gobierno = new SupabaseGobiernoRepository(db);
   const sesion = new SupabaseSesionAdapter(db);
+  const tesoreria = new SupabaseTesoreriaRepository(db);
+  const presupuesto = new SupabasePresupuestoRepository(db);
+  const conciliaciones = new SupabaseConciliacionRepository(db);
+  const expedientes = new SupabaseExpedienteRepository(db);
+  const riesgoOperacional = new SupabaseRiesgoOperacionalRepository(db);
+  const modelos = new SupabaseModelosRepository(db);
 
   // Casos de uso (puertos de entrada)
   return {
@@ -55,6 +69,13 @@ export const obtenerContenedor = cache(async () => {
     uc018: new UC.Uc018GestionarBI(analitica),
     uc019: new UC.Uc019GestionarAuditoria(gobierno),
     uc020: new UC.Uc020AdministrarCanales(gobierno),
+    // Subdominios: tesorería, presupuesto, conciliaciones, expediente digital, riesgo operacional y modelos
+    uc021: new UC.Uc021GestionarTesoreria(tesoreria),
+    uc022: new UC.Uc022GestionarPresupuesto(presupuesto),
+    uc023: new UC.Uc023ConciliarOperaciones(conciliaciones),
+    uc024: new UC.Uc024GestionarExpediente(expedientes),
+    uc025: new UC.Uc025GestionarRiesgoOperacional(riesgoOperacional),
+    uc026: new UC.Uc026ModelosPredictivos(modelos, analitica),
   };
 });
 

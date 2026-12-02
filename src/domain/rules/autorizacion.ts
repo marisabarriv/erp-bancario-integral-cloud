@@ -36,6 +36,20 @@ export const PERMISOS = {
   asignar_rol: ["admin_ti", "oficial_seguridad"],
   administrar_canales: ["admin_ti"],
   administrar_infraestructura: ["admin_ti"],
+  // Subdominios (08_subdominios.sql)
+  ver_tesoreria: ["director_financiero", "gerente", "auditor"],
+  invertir_tesoreria: ["director_financiero", "gerente"],
+  ver_presupuesto: ["director_financiero", "gerente", "auditor"],
+  definir_presupuesto: ["director_financiero", "gerente"],
+  ver_conciliaciones: ["director_financiero", "gerente", "auditor"],
+  ejecutar_conciliacion: ["director_financiero", "gerente", "auditor"],
+  ver_expedientes: ["cliente", "asesor", "gerente", "admin_ti", "oficial_riesgos", "auditor"],
+  cargar_documento: ["cliente", "asesor", "gerente", "admin_ti"],
+  revisar_documento: ["asesor", "gerente", "oficial_riesgos"],
+  ver_riesgo_operacional: PERSONAL,
+  reportar_riesgo_operacional: PERSONAL,
+  gestionar_riesgo_operacional: ["oficial_riesgos", "gerente"],
+  ver_modelos: ["director_financiero", "gerente", "admin_ti", "auditor", "analista_credito", "oficial_riesgos"],
 } as const satisfies Record<string, readonly Rol[]>;
 
 export type Permiso = keyof typeof PERMISOS;

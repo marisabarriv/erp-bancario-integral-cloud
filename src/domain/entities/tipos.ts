@@ -48,3 +48,31 @@ export type EstadoTransaccion = "registrada" | "validada" | "rechazada" | "conta
 export type TipoAlerta = "aml" | "fraude";
 export type NivelAlerta = "bajo" | "medio" | "alto";
 export type EstadoAlerta = "abierta" | "cerrada";
+
+// ---------- Subdominios (08_subdominios.sql) ----------
+/** Categorías de eventos de pérdida de riesgo operacional (Basilea II). */
+export const CATEGORIAS_RIESGO_OP = [
+  "fraude_interno",
+  "fraude_externo",
+  "relaciones_laborales",
+  "clientes_productos",
+  "danos_activos",
+  "fallas_tecnologicas",
+  "ejecucion_procesos",
+] as const;
+export type CategoriaRiesgoOp = (typeof CATEGORIAS_RIESGO_OP)[number];
+export const ESTADOS_RIESGO_OP = ["identificado", "en_mitigacion", "mitigado"] as const;
+export type EstadoRiesgoOp = (typeof ESTADOS_RIESGO_OP)[number];
+
+export const TIPOS_DOCUMENTO = [
+  "cedula",
+  "rut",
+  "camara_comercio",
+  "estados_financieros",
+  "certificado_ingresos",
+  "extracto_bancario",
+  "otro",
+] as const;
+export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
+export type EstadoDocumento = "pendiente" | "verificado" | "rechazado";
+export type EstadoConciliacion = "conciliada" | "con_diferencias";

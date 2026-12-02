@@ -18,7 +18,7 @@ const CAPAS = [
     nombre: "Casos de uso",
     togaf: "Negocio · amarillo",
     carpeta: "src/application",
-    contenido: "Puertos de salida (ports/) y los casos de uso UC-001 a UC-020 (use-cases/), que son los puertos de entrada. Solo importan el dominio.",
+    contenido: "Puertos de salida (ports/) y los casos de uso UC-001 a UC-026 (use-cases/), que son los puertos de entrada. Solo importan el dominio.",
   },
   {
     n: 2 as const,
@@ -39,12 +39,12 @@ const CAPAS = [
 const DOMINIOS = [
   ["1", "Captación (Core Banking)", "src/modules/captacion", "cuentas, cdts", "UC-002 a UC-005"],
   ["2", "Colocación (Core Banking)", "src/modules/colocacion", "creditos, cuotas", "UC-006 a UC-009, UC-011"],
-  ["3", "Clientes (CRM)", "src/modules/clientes", "clientes", "UC-001"],
-  ["4", "Riesgos", "app/(erp)/riesgos", "alertas_riesgo", "UC-007, UC-013"],
-  ["5", "Gestión financiera", "app/(erp)/contabilidad", "asientos_contables", "UC-012"],
-  ["6", "Operaciones", "src/modules/operaciones", "transacciones", "UC-010"],
+  ["3", "Clientes (CRM) · expedientes digitales", "src/modules/clientes", "clientes, documentos_cliente + Storage", "UC-001, UC-024"],
+  ["4", "Riesgos (crédito, AML/fraude, operacional)", "app/(erp)/riesgos, riesgo-operacional", "alertas_riesgo, riesgos_operacionales", "UC-007, UC-013, UC-025"],
+  ["5", "Gestión financiera (contabilidad, tesorería, presupuesto)", "src/modules/gestion", "asientos_contables, operaciones_tesoreria, presupuestos", "UC-012, UC-021, UC-022"],
+  ["6", "Operaciones (pagos, conciliaciones)", "src/modules/operaciones", "transacciones, conciliaciones", "UC-010, UC-023"],
   ["7", "Canales digitales", "app/(erp)/canales", "canales, oficinas", "UC-020"],
-  ["8", "BI y analítica", "src/modules/bi", "vistas v_*", "UC-018"],
+  ["8", "BI y analítica (tablero y modelos predictivos)", "src/modules/bi, gestion", "vistas v_*, v_cartera_riesgo", "UC-018, UC-026"],
   ["9", "Gobierno, seguridad, auditoría e integración", "src/modules/gobierno", "perfiles, auditoria, eventos", "UC-014, UC-015, UC-016, UC-017, UC-019"],
 ];
 

@@ -2,6 +2,21 @@
 // Los casos de uso dependen de estas interfaces, nunca de Supabase directamente.
 import type {
   AlertaRiesgo,
+  ArchivoAdjunto,
+  BandaLiquidez,
+  CategoriaRiesgoOp,
+  Conciliacion,
+  CreditoRiesgo,
+  CuotaProgramada,
+  DocumentoCliente,
+  EstadoDocumento,
+  EstadoRiesgoOp,
+  OperacionTesoreria,
+  PartidaConciliacion,
+  PosicionTesoreria,
+  RiesgoOperacional,
+  RubroPresupuesto,
+  TipoDocumento,
   AsientoContable,
   Canal,
   Cdt,
@@ -150,4 +165,55 @@ export interface SesionPort {
   perfilActual(): Promise<Perfil | null>;
   iniciarSesion(email: string, password: string): Promise<void>;
   cerrarSesion(): Promise<void>;
+}
+
+// ---------- Subdominios (08_subdominios.sql) ----------
+export interface TesoreriaRepository {
+  posicion(): Promise<PosicionTesoreria>;
+  bandasLiquidez(): Promise<BandaLiquidez[]>;
+  operaciones(): Promise<OperacionTesoreria[]>;
+  invertir(instrumento: string, monto: number, tasaEa: number, plazoDias: number): Promise<string>;
+  redimir(operacionId: string): Promise<number>;
+}
+
+export interface PresupuestoRepository {
+  ejecucion(periodo: string): Promise<RubroPresupuesto[]>;
+  periodos(): Promise<string[]>;
+  definir(periodo: string, cuentaContable: string, rubro: string, monto: number): Promise<void>;
+}
+
+export interface ConciliacionRepository {
+  historial(limite: number): Promise<Conciliacion[]>;
+  partidas(conciliacionId: string): Promise<PartidaConciliacion[]>;
+  ejecutar(): Promise<string>;
+}
+
+export interface ExpedienteRepository {
+  documentos(clienteId: string): Promise<DocumentoCliente[]>;
+  /** Bandeja de revisión: documentos pendientes de todos los clientes. */
+  pendientes(): Promise<(DocumentoCliente & { cliente_nombre: string })[]>;
+  /** Sube el archivo al almacenamiento de objetos y lo registra en el expediente. */
+  cargar(clienteId: string, tipo: TipoDocumento, archivo: ArchivoAdjunto): Promise<string>;
+  revisar(documentoId: string, estado: Exclude<EstadoDocumento, "pendiente">, nota: string | null): Promise<void>;
+  urlTemporal(ruta: string): Promise<string | null>;
+}
+
+export interface DatosRiesgoOperacional {
+  categoria: CategoriaRiesgoOp;
+  proceso: string;
+  descripcion: string;
+  probabilidad: number;
+  impacto: number;
+  perdidaEstimada: number;
+}
+
+export interface RiesgoOperacionalRepository {
+  listar(): Promise<RiesgoOperacional[]>;
+  reportar(datos: DatosRiesgoOperacional): Promise<string>;
+  gestionar(id: string, estado: EstadoRiesgoOp, plan: string | null): Promise<void>;
+}
+
+export interface ModelosRepository {
+  carteraRiesgo(): Promise<CreditoRiesgo[]>;
+  cuotasProgramadas(): Promise<CuotaProgramada[]>;
 }

@@ -7,6 +7,7 @@ import { puede } from "@/domain/rules/autorizacion";
 import { Encabezado, Insignia, Tarjeta, Vacio } from "@/components/ui";
 import { BotonesKyc, FormEditarCliente, FormVincularUsuario } from "@/modules/clientes/componentes";
 import { FormAbrirCuenta } from "@/modules/captacion/componentes";
+import { Completitud } from "@/modules/clientes/expediente";
 import { formatoCOP, formatoFecha, tonoEstado } from "@/adapters/presenters/formato";
 
 export const metadata: Metadata = { title: "Cliente" };
@@ -17,6 +18,7 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
   const c = await obtenerContenedor();
   const [cliente, cuentas, oficinas] = await Promise.all([c.uc001.obtener(id), c.uc005.cuentasVisibles(id), c.uc020.oficinas()]);
   if (!cliente) notFound();
+  const expediente = puede(perfil.rol, "ver_expedientes") ? await c.uc024.expediente(cliente.id, cliente.tipo).catch(() => null) : null;
 
   return (
     <>
@@ -63,6 +65,18 @@ export default async function PaginaCliente({ params }: PageProps<"/clientes/[id
               </div>
             )}
           </Tarjeta>
+          {expediente && (
+            <Tarjeta
+              titulo="Expediente digital (UC-024)"
+              extra={
+                <Link href={`/expedientes?cliente=${cliente.id}`} className="text-xs text-marca-claro hover:underline">
+                  Abrir expediente →
+                </Link>
+              }
+            >
+              <Completitud c={expediente.completitud} />
+            </Tarjeta>
+          )}
           {puede(perfil.rol, "vincular_usuario") && (
             <Tarjeta titulo="Acceso del cliente al portal">
               <FormVincularUsuario clienteId={cliente.id} />

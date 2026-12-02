@@ -179,5 +179,69 @@ if (existsSync(join(dir, '05_correcciones.sql'))) {
   await expectError(as(nuevo, () => q(`select solicitar_credito($1,'educativo',1000000,12,$2)`, [pedro, ctaPedro])), /No autorizado/, 'usuario sin cliente no solicita crÃ©dito ajeno');
 }
 
+if (existsSync(join(dir, '08_subdominios.sql'))) {
+  console.log('\n== 08_subdominios (tesorería, presupuesto, conciliaciones, expedientes, riesgo operacional)');
+  const s08 = readFileSync(join(dir, '08_subdominios.sql'), 'utf8');
+  try { await db.exec(s08); ok(true, '08_subdominios.sql se ejecuta (incluye sus datos demo)'); }
+  catch (e) { ok(false, '08_subdominios.sql se ejecuta', e.message); }
+  await db.exec(s08); ok(true, '08 es re-ejecutable sin duplicar datos');
+  ok((await q(`select count(*)::int n from presupuestos`))[0].n === 5, 'presupuesto del mes con 5 rubros');
+
+  // Presupuesto
+  const ej = await as(U.director, () => q(`select * from v_ejecucion_presupuestal`));
+  ok(ej.length === 5 && ej.some(r => Number(r.monto_ejecutado) > 0), 'director ve planeado vs. ejecutado', ej.map(r => [r.rubro, r.monto_ejecutado]));
+  ok((await as(U.cajero, () => q(`select * from v_ejecucion_presupuestal`))).length === 0, 'cajero no ve el presupuesto');
+  await expectError(as(U.cajero, () => q(`select definir_presupuesto('2026-12','1105 Caja','Caja',1)`)), /No autorizado/, 'cajero no define presupuesto');
+  await expectError(as(U.director, () => q(`select definir_presupuesto('2026-13','1105 Caja','Caja',1)`)), /Periodo inv/, 'periodo inválido rechazado');
+
+  // Tesorería
+  const t = (await as(U.director, () => q(`select v.*, encaje_requerido() encaje from v_tesoreria v`)))[0];
+  ok(Number(t.inversiones) > 0 && Number(t.caja) >= Number(t.encaje), `tesorería: caja ${t.caja} ≥ encaje ${t.encaje}, inversiones ${t.inversiones}`);
+  await expectError(as(U.director, () => q(`select invertir_excedentes('TES', $1, 0.09, 365)`, [Number(t.caja)])), /Excede el excedente/, 'no se invierte por debajo del encaje (RN-T1)');
+  await expectError(as(U.cajero, () => q(`select invertir_excedentes('TES', 1000, 0.09, 365)`)), /No autorizado/, 'cajero no invierte excedentes');
+  const brecha = await as(U.director, () => q(`select * from v_brecha_liquidez`));
+  ok(brecha.length === 5 && brecha.some(b => Number(b.entradas) > 0) && brecha.some(b => Number(b.salidas) > 0), 'brecha de liquidez por 5 bandas');
+  const inv = (await as(U.director, () => q(`select id from operaciones_tesoreria where estado='vigente' limit 1`)))[0].id;
+  await as(U.gerente, () => q(`select redimir_inversion($1)`, [inv]));
+  ok((await q(`select estado from operaciones_tesoreria where id=$1`, [inv]))[0].estado === 'redimida', 'gerente redime la inversión');
+  await expectError(as(U.gerente, () => q(`select redimir_inversion($1)`, [inv])), /ya fue redimida/, 'no se redime dos veces');
+
+  // Conciliaciones
+  ok((await q(`select estado from conciliaciones order by created_at limit 1`))[0].estado === 'conciliada', 'conciliación demo: auxiliares = libro mayor');
+  const conc = await as(U.auditor, async () => (await q(`select ejecutar_conciliacion() id`))[0].id);
+  const part = await as(U.auditor, () => q(`select concepto, diferencia from conciliacion_partidas where conciliacion_id=$1`, [conc]));
+  ok(part.length === 7 && part.every(p => Math.abs(Number(p.diferencia)) < 1), 'conciliación tras todas las pruebas: 7 partidas sin diferencia', part.filter(p => Number(p.diferencia)));
+  await expectError(as(U.cajero, () => q(`select ejecutar_conciliacion()`)), /No autorizado/, 'cajero no ejecuta conciliaciones');
+  ok((await as(U.cajero, () => q(`select * from conciliaciones`))).length === 0, 'cajero no ve conciliaciones');
+
+  // Expedientes digitales
+  const anaId = (await q(`select cliente_id from perfiles where id=$1`, [U.cliente]))[0].cliente_id;
+  await as(U.cliente, () => q(`select registrar_documento($1,'certificado_ingresos','certificado.pdf',$2,1000,'application/pdf')`, [anaId, anaId + '/x-certificado.pdf']));
+  await expectError(as(U.cliente, () => q(`select registrar_documento($1,'cedula','x.pdf')`, [pedro])), /No autorizado/, 'cliente no carga documentos a otro expediente');
+  await expectError(as(U.asesor, () => q(`select registrar_documento($1,'cedula','x.pdf',$2)`, [pedro, anaId + '/x.pdf'])), /ruta del archivo/, 'la ruta debe estar en la carpeta del cliente');
+  const docsCli = await as(U.cliente, () => q(`select distinct cliente_id from documentos_cliente`));
+  ok(docsCli.length === 1 && docsCli[0].cliente_id === anaId, 'el cliente solo ve su expediente');
+  const doc = (await q(`select id from documentos_cliente where estado='pendiente' limit 1`))[0].id;
+  await as(U.asesor, () => q(`select revisar_documento($1,'verificado','ok')`, [doc]));
+  await expectError(as(U.cajero, () => q(`select revisar_documento($1,'verificado')`, [doc])), /No autorizado/, 'cajero no revisa documentos');
+
+  // Riesgo operacional
+  ok((await q(`select count(*)::int n from riesgos_operacionales`))[0].n === 3, '3 eventos de riesgo operacional demo');
+  await expectError(as(U.cliente, () => q(`select reportar_riesgo_operacional('fraude_externo','web','x',1,1)`)), /No autorizado/, 'cliente no reporta riesgos operacionales');
+  const ro = await as(U.cajero, async () => (await q(`select reportar_riesgo_operacional('danos_activos','Oficina','Inundación',1,5,1000) id`))[0].id);
+  await expectError(as(U.cajero, () => q(`select gestionar_riesgo_operacional($1,'mitigado')`, [ro])), /No autorizado/, 'cajero no gestiona riesgos operacionales');
+  await as(U.riesgos, () => q(`select gestionar_riesgo_operacional($1,'mitigado','Póliza todo riesgo')`, [ro]));
+  ok((await q(`select estado from riesgos_operacionales where id=$1`, [ro]))[0].estado === 'mitigado', 'oficial de riesgos mitiga el riesgo');
+  ok((await as(U.cliente, () => q(`select * from riesgos_operacionales`))).length === 0, 'el cliente no ve riesgos operacionales');
+
+  // Modelos predictivos: variables de la cartera
+  const vr = await as(U.analista, () => q(`select * from v_cartera_riesgo`));
+  ok(vr.length > 0 && vr.every(r => r.ingresos_mensuales !== null), 'v_cartera_riesgo para el modelo de PD (' + vr.length + ' créditos)');
+  const vrc = await as(U.cliente, () => q(`select distinct titular from v_cartera_riesgo`));
+  ok(vrc.length <= 1, 'el cliente solo ve el riesgo de sus créditos');
+  const cuadre = await q(`select sum(debito)=sum(credito) c from asientos_contables`);
+  ok(cuadre[0].c === true, 'partida doble se mantiene con los asientos de tesorería');
+}
+
 console.log(`\nResultado: ${pass} PASS, ${fail} FAIL`);
 process.exit(fail ? 1 : 0);

@@ -1,6 +1,11 @@
 // CAPA 1 · ENTIDADES — modelo del dominio bancario (diagrama 03 de la parte 1).
 import type {
   Canal,
+  CategoriaRiesgoOp,
+  EstadoConciliacion,
+  EstadoDocumento,
+  EstadoRiesgoOp,
+  TipoDocumento,
   EstadoAlerta,
   EstadoCredito,
   EstadoCuenta,
@@ -246,4 +251,127 @@ export interface Pagina<T> {
   total: number;
   pagina: number;
   tamano: number;
+}
+
+// ---------- Dominio 5 · Tesorería y presupuesto ----------
+/** Posición de tesorería tomada del libro mayor (vista v_tesoreria). */
+export interface PosicionTesoreria {
+  caja: number;
+  depositos_ahorro: number;
+  depositos_corriente: number;
+  depositos_cdt: number;
+  inversiones: number;
+  cartera: number;
+  en_transito: number;
+}
+
+export interface OperacionTesoreria {
+  id: string;
+  instrumento: string;
+  monto: number;
+  tasa_ea: number;
+  plazo_dias: number;
+  fecha_inicio: string;
+  fecha_vencimiento: string;
+  rendimiento: number | null;
+  estado: "vigente" | "redimida";
+  created_at: string;
+}
+
+/** Flujos contractuales por banda de tiempo (vista v_brecha_liquidez). */
+export interface BandaLiquidez {
+  banda: number;
+  etiqueta: string;
+  entradas: number;
+  salidas: number;
+}
+
+export interface RubroPresupuesto {
+  id: string;
+  periodo: string;
+  cuenta_contable: string;
+  rubro: string;
+  monto_planeado: number;
+  monto_ejecutado: number;
+}
+
+// ---------- Dominio 6 · Conciliaciones ----------
+export interface Conciliacion {
+  id: string;
+  estado: EstadoConciliacion;
+  partidas: number;
+  partidas_con_diferencia: number;
+  created_at: string;
+}
+
+export interface PartidaConciliacion {
+  orden: number;
+  concepto: string;
+  cuenta_contable: string;
+  saldo_auxiliar: number;
+  saldo_contable: number;
+  diferencia: number;
+}
+
+// ---------- Dominio 3 · Expediente digital ----------
+export interface DocumentoCliente {
+  id: string;
+  cliente_id: string;
+  tipo: TipoDocumento;
+  nombre_archivo: string;
+  ruta_storage: string | null;
+  tamano_bytes: number | null;
+  tipo_mime: string | null;
+  estado: EstadoDocumento;
+  nota: string | null;
+  created_at: string;
+}
+
+/** Archivo que llega desde un canal para guardarse en el expediente. */
+export interface ArchivoAdjunto {
+  nombre: string;
+  tipoMime: string;
+  tamano: number;
+  datos: Blob;
+}
+
+// ---------- Dominio 4 · Riesgo operacional ----------
+export interface RiesgoOperacional {
+  id: string;
+  categoria: CategoriaRiesgoOp;
+  proceso: string;
+  descripcion: string;
+  probabilidad: number;
+  impacto: number;
+  perdida_estimada: number;
+  estado: EstadoRiesgoOp;
+  plan_mitigacion: string | null;
+  created_at: string;
+}
+
+// ---------- Dominio 8 · Modelos predictivos ----------
+/** Variables por crédito para el modelo de probabilidad de incumplimiento (vista v_cartera_riesgo). */
+export interface CreditoRiesgo {
+  id: string;
+  tipo: TipoCredito;
+  estado: EstadoCredito;
+  monto: number;
+  plazo_meses: number;
+  tasa_mensual: number;
+  cuota_estimada: number | null;
+  score: number | null;
+  titular: string;
+  tipo_cliente: TipoCliente;
+  ingresos_mensuales: number;
+  saldo_capital: number;
+  cuotas_pagadas: number;
+  cuotas_vencidas: number;
+  dias_mora: number;
+}
+
+/** Cuota pendiente de un crédito desembolsado (para proyectar el recaudo). */
+export interface CuotaProgramada {
+  credito_id: string;
+  fecha_vencimiento: string;
+  valor: number;
 }

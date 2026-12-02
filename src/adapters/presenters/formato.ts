@@ -76,19 +76,28 @@ export function tonoEstado(estado: EstadoTransaccion | EstadoCredito | EstadoKyc
     case "activa":
     case "vigente":
     case "cerrada":
+    case "verificado":
+    case "conciliada":
+    case "mitigado":
+    case "bajo":
       return "verde";
     case "rechazada":
     case "rechazado":
     case "alto":
+    case "extremo":
     case "bloqueada":
+    case "con_diferencias":
       return "rojo";
     case "pendiente":
     case "solicitado":
     case "abierta":
     case "medio":
+    case "moderado":
+    case "en_mitigacion":
       return "ambar";
     case "desembolsado":
     case "validada":
+    case "identificado":
       return "azul";
     default:
       return "gris";
@@ -110,9 +119,31 @@ export const ACCIONES_AUDITORIA = [
   "cerrar_alerta",
   "asignar_rol",
   "cambiar_canal",
+  "invertir_excedentes",
+  "redimir_inversion",
+  "definir_presupuesto",
+  "ejecutar_conciliacion",
+  "registrar_documento",
+  "revisar_documento",
+  "reportar_riesgo_operacional",
+  "gestionar_riesgo_operacional",
 ];
 
-export const ENTIDADES_AUDITORIA = ["clientes", "cuentas", "transacciones", "cdts", "creditos", "alertas_riesgo", "perfiles", "canales"];
+export const ENTIDADES_AUDITORIA = [
+  "clientes",
+  "cuentas",
+  "transacciones",
+  "cdts",
+  "creditos",
+  "alertas_riesgo",
+  "perfiles",
+  "canales",
+  "operaciones_tesoreria",
+  "presupuestos",
+  "conciliaciones",
+  "documentos_cliente",
+  "riesgos_operacionales",
+];
 
 /** Dominio funcional (Capa 2) de cada evento transaccional. */
 export const ETIQUETA_DOMINIO: Record<string, string> = {

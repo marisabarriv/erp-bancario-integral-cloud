@@ -7,7 +7,7 @@ import { puede } from "@/domain/rules/autorizacion";
 import { generarTablaAmortizacion } from "@/domain/rules/credito";
 import { Aviso, claseBoton, Encabezado, Indicador, Insignia, TablaContenedor, Tarjeta } from "@/components/ui";
 import { FormDesembolso, PanelEvaluacion, ResumenCredito, TablaAmortizacion } from "@/modules/colocacion/componentes";
-import { ETIQUETA_CREDITO, formatoCOP, tonoEstado } from "@/adapters/presenters/formato";
+import { ETIQUETA_CREDITO, formatoCOP, formatoPorcentaje, tonoEstado } from "@/adapters/presenters/formato";
 
 export const metadata: Metadata = { title: "Crédito" };
 
@@ -25,6 +25,8 @@ export default async function PaginaCredito({ params }: PageProps<"/creditos/[id
     ? (await c.uc005.cuentasVisibles(credito.cliente_id)).map((x) => ({ id: x.id, etiqueta: `${x.numero} · ${formatoCOP(x.saldo)}` }))
     : [];
   const vistaPrevia = credito.estado === "solicitado" || credito.estado === "aprobado";
+  const modelo =
+    puede(perfil.rol, "ver_modelos") || puede(perfil.rol, "evaluar_credito") ? await c.uc026.evaluarCredito(id).catch(() => null) : null;
 
   return (
     <>
@@ -83,6 +85,23 @@ export default async function PaginaCredito({ params }: PageProps<"/creditos/[id
               <Aviso tono="verde">Crédito aprobado: pendiente de desembolso por un cajero.</Aviso>
             ))}
           {credito.estado === "rechazado" && <Aviso tono="rojo">Crédito rechazado (score {credito.score ?? "—"}).</Aviso>}
+          {modelo && (
+            <Tarjeta
+              titulo="Modelo predictivo de incumplimiento (UC-026)"
+              extra={
+                <Link href="/modelos" className="text-xs text-marca-claro hover:underline">
+                  Ver cartera →
+                </Link>
+              }
+            >
+              <div className="grid gap-3 sm:grid-cols-4">
+                <Indicador titulo="PD" valor={formatoPorcentaje(modelo.pd)} tono={modelo.pd >= 0.15 ? "rojo" : modelo.pd >= 0.05 ? "ambar" : "verde"} />
+                <Indicador titulo="LGD" valor={formatoPorcentaje(modelo.lgd, 0)} tono="gris" />
+                <Indicador titulo="Pérdida esperada" valor={formatoCOP(modelo.perdidaEsperada)} detalle={`EAD ${formatoCOP(modelo.ead)}`} tono="violeta" />
+                <Indicador titulo="Calificación" valor={modelo.calificacion} detalle={modelo.dias_mora ? `${modelo.dias_mora} días de mora` : "Al día"} tono="azul" />
+              </div>
+            </Tarjeta>
+          )}
         </div>
       </div>
 

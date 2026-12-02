@@ -29,21 +29,23 @@ Regla de dependencia: **Infraestructura → Adaptadores → Casos de uso → Ent
 src/
 ├── domain/              CAPA 1 · ENTIDADES (TypeScript puro, sin imports de frameworks)
 │   ├── entities/        Cliente, Cuenta, CDT, Crédito, Cuota, Transacción, Asiento, Alerta, Perfil…
-│   └── rules/           calcularCuotaFrances, generarTablaAmortizacion, scoreCredito, validarMonto,
+│   └── rules/           calcularCuotaFrances, generarTablaAmortizacion, scoreCredito, validarMonto, encaje,
+│                        brecha de liquidez, presupuesto, riesgo operacional, expediente, PD y pronósticos,
 │                        esOperacionAML, calcularInteresCdt, verificarPartidaDoble, autorización por rol
 ├── application/         CAPA 3 · CASOS DE USO (solo importa domain)
 │   ├── ports/           puertos de salida: ClienteRepository, CuentaRepository, CreditoRepository, SesionPort…
-│   └── use-cases/       uc001GestionarClientes.ts … uc020AdministrarCanales.ts (puertos de entrada)
+│   └── use-cases/       uc001GestionarClientes.ts … uc026ModelosPredictivos.ts (puertos de entrada)
 ├── adapters/            CAPA 2 · ADAPTADORES
 │   ├── in/acciones/     controladores: Server Actions que invocan los casos de uso
 │   ├── in/http/         controlador HTTP (exportación CSV)
 │   ├── out/supabase/    repositorios que implementan los puertos con supabase.rpc(...) y consultas
 │   └── presenters/      formato COP, fechas, etiquetas y CSV
-├── modules/             UI por los 9 dominios: captacion, colocacion, clientes, operaciones, bi, gobierno
+├── modules/             UI por los 9 dominios: captacion, colocacion, clientes, operaciones, gestion, bi, gobierno
 ├── infrastructure/      CAPA 4 · INFRAESTRUCTURA: clientes Supabase (servidor y navegador), proxy de sesión,
 │                        configuración y composition root (contenedor.ts)
 ├── app/                 rutas de Next.js (framework): (erp)/dashboard, clientes, cuentas, cdt, operaciones,
-│                        creditos, cartera, contabilidad, riesgos, bi, auditoria, eventos, informes,
+│                        creditos, cartera, contabilidad, tesoreria, presupuesto, conciliaciones, expedientes,
+│                        riesgos, riesgo-operacional, bi, modelos, auditoria, eventos, informes,
 │                        usuarios, canales, infraestructura, arquitectura · login
 └── proxy.ts             protege las rutas (en Next.js 16 el antiguo "middleware" se llama proxy)
 ```
@@ -77,6 +79,22 @@ arquitectura ↔ prototipo y los 15 diagramas de la parte 1.
 | UC-019 Auditoría y eventos en vivo (Realtime) | `/auditoria`, `/eventos` | auditor y personal del banco |
 | UC-020 Canales digitales | `/canales` | admin_ti |
 
+### Subdominios del enunciado (UC-021 a UC-026, `docs/sql/08_subdominios.sql`)
+
+| UC | Subdominio | Pantalla | Rol(es) |
+|---|---|---|---|
+| UC-021 Gestionar tesorería | 5 · **Tesorería**: encaje legal, índice de liquidez, brecha de liquidez por bandas, inversión y redención de excedentes (contabilizadas en partida doble) | `/tesoreria` | director_financiero, gerente (auditor: lectura) |
+| UC-022 Gestionar presupuesto | 5 · **Presupuesto**: planeado vs. ejecutado por rubro, con el ejecutado tomado del libro mayor y semáforo de ejecución | `/presupuesto` | director_financiero, gerente (auditor: lectura) |
+| UC-023 Conciliar operaciones | 6 · **Conciliaciones**: auxiliares (cuentas, CDT, cartera, inversiones) vs. libro mayor, tránsito y partida doble | `/conciliaciones` | director_financiero, gerente, auditor |
+| UC-024 Gestionar expediente digital | 3 · **Expedientes digitales**: documentos KYC en un bucket privado de Supabase Storage, completitud por tipo de cliente y revisión | `/expedientes`, `/clientes/[id]` | cliente (el suyo), asesor, gerente, admin_ti; revisa: asesor, gerente, oficial_riesgos |
+| UC-025 Gestionar riesgo operacional | 4 · **Riesgo operacional**: eventos por categoría de Basilea II, severidad probabilidad × impacto, mapa de calor y plan de mitigación | `/riesgo-operacional` | reporta: todo el personal; gestiona: oficial_riesgos, gerente |
+| UC-026 Modelos predictivos | 8 · **Modelos predictivos**: PD con scoring logístico, pérdida esperada (PD × LGD × EAD), calificación por mora, pronóstico del recaudo y regresión de la actividad | `/modelos`, `/creditos/[id]` | director_financiero, gerente, admin_ti, auditor, analista_credito, oficial_riesgos |
+
+Las reglas de estos subdominios son funciones puras de la Capa 1 (`src/domain/rules/tesoreria.ts`,
+`riesgoOperacional.ts` y `predictivo.ts`) con pruebas en `subdominios.test.ts`. Las escrituras pasan por funciones
+RPC que validan el rol, auditan y publican eventos (`InversionTesoreriaRealizada`, `PresupuestoDefinido`,
+`ConciliacionEjecutada`, `DocumentoCargado`, `DocumentoRevisado`, `RiesgoOperacionalReportado`…).
+
 ## Usuarios de demostración
 
 Se crean con `docs/sql/06_usuarios_demo.sql` (o a mano en Supabase → Authentication → Users, con «Auto Confirm User»).
@@ -94,7 +112,9 @@ Requisitos: Node.js 20 o superior y un proyecto de Supabase.
 2. Crea los 10 usuarios demo y asígnales su rol: ejecuta `docs/sql/06_usuarios_demo.sql` (reemplaza solo la contraseña
    de la línea 15), o créalos a mano y ejecuta las líneas `update perfiles …` comentadas al final de `04_datos_demo.sql`.
    Luego ejecuta `docs/sql/07_demo_ampliada.sql`: crea el cliente corporativo y carga créditos, CDT, cartera con una
-   cuota vencida, transferencias y alertas, todo a través de las funciones del core.
+   cuota vencida, transferencias y alertas, todo a través de las funciones del core. Por último ejecuta
+   `docs/sql/08_subdominios.sql`: tesorería, presupuesto, conciliaciones, expedientes digitales (bucket privado
+   `expedientes` de Storage), riesgo operacional y la vista de los modelos predictivos, con sus datos de demostración.
 3. Copia `.env.example` a `.env.local` y pega la **Project URL** y la **anon / publishable key**
    (Project Settings → API). **Nunca** uses la `service_role` key.
 4. Instala y arranca:
@@ -107,15 +127,18 @@ npm run dev          # http://localhost:3000
 ## Pruebas
 
 ```bash
-npm test             # Vitest: reglas de dominio (cuota francesa, score, AML, CDT, partida doble) y regla de dependencia
-npm run test:sql     # ejecuta los 5 scripts SQL en PostgreSQL embebido (PGlite) y prueba 51 escenarios por rol
+npm test             # Vitest (47 pruebas): reglas de dominio (cuota francesa, score, AML, CDT, partida doble, encaje,
+                     # presupuesto, riesgo operacional, expediente, PD y pronósticos) y regla de dependencia
+npm run test:sql     # ejecuta los scripts SQL (01 a 05 y 08) en PostgreSQL embebido (PGlite) y prueba 80 escenarios por rol
 npm run lint         # ESLint, incluida la regla de dependencia entre capas
 npm run build        # compilación de producción
 ```
 
 `npm run test:sql` simula Supabase (`auth.users`, `auth.uid()`, roles `anon` y `authenticated`) y recorre la demo
 completa: KYC, apertura de cuentas, depósito, retiro sin saldo, alertas AML y de fraude, crédito de punta a punta,
-CDT, transferencia, canal inactivo, partida doble, RLS por rol y acceso anónimo.
+CDT, transferencia, canal inactivo, partida doble, RLS por rol y acceso anónimo. Con `08_subdominios.sql` prueba además
+el encaje (no se invierte por debajo de él), la redención, el presupuesto, que la conciliación cuadre después de todas
+las operaciones, el expediente (el cliente solo carga y ve el suyo) y el riesgo operacional por rol.
 
 ## Correcciones al SQL (`docs/sql/05_correcciones.sql`)
 
