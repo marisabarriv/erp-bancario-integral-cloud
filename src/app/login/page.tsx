@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Iniciar sesión" };
 
 const USUARIOS_DEMO = [
   ["cliente@demo.test", "Cliente (Ana Gómez)"],
+  ["corporativo@demo.test", "Cliente corporativo (Comercializadora Andina)"],
   ["asesor@demo.test", "Asesor comercial"],
   ["cajero@demo.test", "Cajero"],
   ["analista@demo.test", "Analista de crédito"],

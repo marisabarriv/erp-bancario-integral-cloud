@@ -82,7 +82,7 @@ arquitectura ↔ prototipo y los 15 diagramas de la parte 1.
 Se crean con `docs/sql/06_usuarios_demo.sql` (o a mano en Supabase → Authentication → Users, con «Auto Confirm User»).
 Las contraseñas de prueba **no** están en el repositorio; se entregan aparte si el profesor las pide.
 
-`cliente@demo.test` · `asesor@demo.test` · `cajero@demo.test` · `analista@demo.test` · `gerente@demo.test` ·
+`cliente@demo.test` · `corporativo@demo.test` (cliente corporativo) · `asesor@demo.test` · `cajero@demo.test` · `analista@demo.test` · `gerente@demo.test` ·
 `director@demo.test` · `riesgos@demo.test` · `seguridad@demo.test` · `auditor@demo.test` · `admin@demo.test`
 
 ## Cómo ejecutarlo en local
@@ -93,6 +93,8 @@ Requisitos: Node.js 20 o superior y un proyecto de Supabase.
    `03_seguridad_rls.sql`, `04_datos_demo.sql` y **`05_correcciones.sql`**.
 2. Crea los 10 usuarios demo y asígnales su rol: ejecuta `docs/sql/06_usuarios_demo.sql` (reemplaza solo la contraseña
    de la línea 15), o créalos a mano y ejecuta las líneas `update perfiles …` comentadas al final de `04_datos_demo.sql`.
+   Luego ejecuta `docs/sql/07_demo_ampliada.sql`: crea el cliente corporativo y carga créditos, CDT, cartera con una
+   cuota vencida, transferencias y alertas, todo a través de las funciones del core.
 3. Copia `.env.example` a `.env.local` y pega la **Project URL** y la **anon / publishable key**
    (Project Settings → API). **Nunca** uses la `service_role` key.
 4. Instala y arranca:
