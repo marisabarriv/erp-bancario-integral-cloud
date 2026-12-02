@@ -58,3 +58,11 @@ body {
 .aparecer {
   animation: aparecer 0.6s ease-out;
 }
+
+/* Los hijos de una grilla pueden encogerse por debajo del ancho de su contenido: las tablas anchas
+   hacen scroll dentro de su tarjeta en lugar de ensanchar toda la página en pantallas angostas. */
+@layer base {
+  .grid > * {
+    min-width: 0;
+  }
+}
