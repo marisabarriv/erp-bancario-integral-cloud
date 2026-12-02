@@ -5,7 +5,7 @@ Universidad del Norte. Implementa en código la arquitectura **Clean de 4 capas*
 Enterprise Architect: captación, colocación y gestión financiera sobre un **Core Banking transaccional** en el que
 cada operación queda **registrada, validada, contabilizada y auditada**.
 
-- **Aplicación desplegada:** _(pegar aquí la URL de producción de Vercel)_
+- **Aplicación desplegada:** https://erp-bancario-integral-cloud.vercel.app
 - **Equipo:** Daniel Bohorquez, José Barreno y Maria Barros. **Profesor:** Wilson Nieto Bernal.
 - **Documentación del proyecto:** carpeta [`docs/`](docs/00_LEEME_PRIMERO.md) (contexto, arquitectura, casos de uso, SQL y diagramas).
 
