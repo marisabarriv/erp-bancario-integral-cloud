@@ -34,7 +34,7 @@ export function GraficaPresupuesto({ datos }: { datos: { rubro: string; monto_pl
   if (!datos.length) return <SinDatos />;
   return (
     <ResponsiveContainer width="100%" height={280}>
-      <BarChart data={datos} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+      <BarChart data={datos} margin={{ top: 8, right: 12, left: 28, bottom: 0 }}>
         <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
         <XAxis dataKey="rubro" tick={{ fontSize: 10 }} interval={0} angle={-25} textAnchor="end" height={70} />
         <YAxis tick={{ fontSize: 12 }} tickFormatter={ejeMoneda} />
