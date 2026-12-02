@@ -107,7 +107,7 @@ export default async function PaginaTesoreria() {
                 </Campo>
                 <div className="grid grid-cols-3 gap-2">
                   <Campo etiqueta="Monto (COP)" className="col-span-3">
-                    <input name="monto" type="number" min="1" step="1000" required className="campo" placeholder={String(Math.floor(i.excedente))} />
+                    <input name="monto" type="number" min="1000" step="1000" required className="campo" placeholder={String(Math.floor(i.excedente))} />
                   </Campo>
                   <Campo etiqueta="Tasa EA %">
                     <input name="tasa" type="number" min="0" max="99" step="0.01" defaultValue="9.5" className="campo" />

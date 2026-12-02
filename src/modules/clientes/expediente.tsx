@@ -2,7 +2,7 @@
 import type { CompletitudExpediente } from "@/domain/rules";
 import { ETIQUETA_DOCUMENTO } from "@/domain/rules";
 import { TIPOS_DOCUMENTO, type DocumentoCliente } from "@/domain/entities";
-import { cargarDocumentoAccion, descargarDocumentoAccion, revisarDocumentoAccion } from "@/adapters/in/acciones/subdominios";
+import { cargarDocumentoAccion, revisarDocumentoAccion } from "@/adapters/in/acciones/subdominios";
 import { BotonEnviar, FormularioAccion } from "@/components/formulario";
 import { Campo, Insignia, TablaContenedor, Vacio } from "@/components/ui";
 import { formatoFecha, formatoPorcentaje, tonoEstado } from "@/adapters/presenters/formato";
@@ -79,12 +79,14 @@ export function TablaDocumentos({ documentos, puedeRevisar }: { documentos: Docu
               <td className="max-w-xs">
                 <p className="truncate text-sm">{d.nombre_archivo}</p>
                 {d.ruta_storage ? (
-                  <form action={descargarDocumentoAccion}>
-                    <input type="hidden" name="ruta" value={d.ruta_storage} />
-                    <button type="submit" className="text-xs text-marca-claro hover:underline">
-                      Ver archivo {tamano(d.tamano_bytes)}
-                    </button>
-                  </form>
+                  <a
+                    href={`/api/expediente?ruta=${encodeURIComponent(d.ruta_storage)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-marca-claro hover:underline"
+                  >
+                    Ver archivo {tamano(d.tamano_bytes)}
+                  </a>
                 ) : (
                   <p className="text-xs text-slate-500">Verificado en físico (sin archivo digital)</p>
                 )}

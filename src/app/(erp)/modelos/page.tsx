@@ -142,7 +142,8 @@ export default async function PaginaModelos() {
               <p className="mt-2 text-sm text-slate-600">
                 Tendencia: {actividad.regresion.pendiente >= 0 ? "+" : ""}
                 {actividad.regresion.pendiente.toFixed(2)} operaciones/día · R² = {actividad.regresion.r2.toFixed(2)} · próximos 7 días:{" "}
-                {formatoNumero(actividad.pronostico.reduce((s, v) => s + v, 0))} operaciones.
+                {formatoNumero(actividad.pronostico.reduce((s, v) => s + v, 0))} operaciones. Ajustado con {actividad.dias} días de
+                historial; el modelo se recalibra con cada día nuevo.
               </p>
             </>
           ) : (

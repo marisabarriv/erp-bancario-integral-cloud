@@ -1,7 +1,6 @@
 "use server";
 // CAPA 2 · CONTROLADOR (Server Actions) — UC-021 tesorería, UC-022 presupuesto, UC-023 conciliaciones,
 // UC-024 expediente digital y UC-025 riesgo operacional.
-import { redirect } from "next/navigation";
 import type { CategoriaRiesgoOp } from "@/domain/entities";
 import { ErrorDeNegocio } from "@/domain/errors";
 import { obtenerContenedor } from "@/infrastructure/contenedor";
@@ -78,13 +77,7 @@ export async function revisarDocumentoAccion(_prev: EstadoAccion, fd: FormData):
   );
 }
 
-/** Descarga: genera una URL firmada de 2 minutos al archivo privado y redirige. */
-export async function descargarDocumentoAccion(fd: FormData) {
-  const c = await obtenerContenedor();
-  const url = await c.uc024.urlDescarga(texto(fd, "ruta"));
-  if (!url) throw new ErrorDeNegocio("No se pudo abrir el archivo");
-  redirect(url);
-}
+// La descarga (URL firmada) es una ruta GET: src/app/api/expediente → adapters/in/http/expediente.ts.
 
 // ---------- UC-025 Riesgo operacional ----------
 export async function reportarRiesgoOperacionalAccion(_prev: EstadoAccion, fd: FormData): Promise<EstadoAccion> {

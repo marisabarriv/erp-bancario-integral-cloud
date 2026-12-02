@@ -43,7 +43,7 @@ export default async function PaginaRiesgoOperacional() {
 
       <div className="grid gap-6 xl:grid-cols-3">
         <Tarjeta titulo="Mapa de calor (riesgos abiertos)">
-          <div className="flex gap-2">
+          <div className="mx-auto flex max-w-xs gap-2">
             <div className="flex w-5 items-center">
               <span className="-rotate-90 whitespace-nowrap text-xs text-slate-500">Impacto →</span>
             </div>
